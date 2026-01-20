@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crazy Bunnies | Esports Team</title>
+  <style>
+    :root {
+      --bg:#0b0b0b; --accent:#c9a44c; --text:#f5f5f5; --muted:#888;
+    }
+    *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Verdana,sans-serif}
+    body{margin:0;background:var(--bg);color:var(--text)}
+
+    nav{display:flex;justify-content:center;gap:1.5rem;padding:1rem;background:rgba(0,0,0,.7);position:sticky;top:0;z-index:10}
+    nav a{cursor:pointer;font-weight:600}
+    nav a:hover{color:var(--accent)}
+
+    section{min-height:100vh;padding:3rem 1.2rem;display:none;animation:fade .5s ease}
+    section.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+
+    /* HOME */
+    .home{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .home img{width:200px;max-width:70%;margin-bottom:1.5rem}
+    .home h1{font-size:2.5rem;letter-spacing:2px}
+
+    /* TEAM */
+    h2{margin-top:2rem}
+    .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+    .player{background:#111;border:1px solid #222;padding:1rem}
+    .player label{font-size:.75rem;color:var(--muted)}
+    .player input{width:100%;background:#000;border:1px solid #333;color:var(--text);padding:.4rem;margin-bottom:.5rem}
+
+    /* MATCHES */
+    .match{background:#111;border-left:4px solid var(--accent);padding:1rem;margin-bottom:1rem}
+    .match input,.match select{width:100%;background:#000;border:1px solid #333;color:var(--text);padding:.4rem;margin-bottom:.5rem}
+    .players-select{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.4rem;font-size:.85rem}
+    .history{font-size:.85rem;color:var(--muted);margin-top:.4rem}
+
+    button{background:var(--accent);border:none;padding:.6rem 1rem;font-weight:bold;cursor:pointer;margin-top:.5rem}
+
+    footer{text-align:center;padding:2rem;color:var(--muted);font-size:.8rem}
+
+    /* MOBILE POLISH */
+    @media(max-width:600px){
+      nav{gap:1rem;font-size:.9rem}
+      .home h1{font-size:2rem}
+      section{padding:2rem 1rem}
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a onclick="show('home')">Home</a>
+  <a onclick="show('team')">Team</a>
+  <a onclick="show('matches')">Matches</a>
+</nav>
+
+<section id="home" class="home active">
+  <img src="logo.png" alt="Crazy Bunnies Logo" />
+  <h1>CRAZY BUNNIES</h1>
+  <p style="color:var(--muted)">Official Esports Team</p>
+</section>
+
+<section id="team">
+  <h2>Playing Squad</h2>
+  <div class="team-grid" id="main"></div>
+
+  <h2>Substitutes</h2>
+  <div class="team-grid" id="subs"></div>
+</section>
+
+<section id="matches">
+  <h2>Matches & History</h2>
+  <div id="matches"></div>
+  <button onclick="addMatch()">+ Add Match</button>
+</section>
+
+<footer>© 2026 Crazy Bunnies Esports</footer>
+
+<script>
+const LS='crazyBunniesData';
+let data=JSON.parse(localStorage.getItem(LS))||{players:{main:[],subs:[]},matches:[]};
+
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+function playerCard(p={name:'',uid:''},save){
+  const d=document.createElement('div');d.className='player';
+  d.innerHTML=`<label>Name</label><input value="${p.name}"><label>UID</label><input value="${p.uid}">`;
+  d.querySelectorAll('input').forEach(i=>i.oninput=save);
+  return d;
+}
+
+const main=document.getElementById('main'),subs=document.getElementById('subs');
+function loadPlayers(){main.innerHTML=subs.innerHTML='';
+  while(data.players.main.length<4)data.players.main.push({name:'',uid:''});
+  while(data.players.subs.length<4)data.players.subs.push({name:'',uid:''});
+  data.players.main.forEach((p,i)=>main.appendChild(playerCard(p,()=>{data.players.main[i]={name:main.children[i].children[1].value,uid:main.children[i].children[3].value};save()})));
+  data.players.subs.forEach((p,i)=>subs.appendChild(playerCard(p,()=>{data.players.subs[i]={name:subs.children[i].children[1].value,uid:subs.children[i].children[3].value};save()})));
+}
+
+function addMatch(m={opp:'',tour:'',result:'Upcoming',players:[]}){
+  data.matches.push(m);renderMatches();save();
+}
+
+function renderMatches(){
+  const c=document.getElementById('matches');c.innerHTML='';
+  data.matches.forEach((m,mi)=>{
+    const d=document.createElement('div');d.className='match';
+    const allPlayers=[...data.players.main,...data.players.subs];
+    d.innerHTML=`
+      <input placeholder="Opponent" value="${m.opp}">
+      <input placeholder="Tournament" value="${m.tour}">
+      <select>
+        <option ${m.result=='Upcoming'?'selected':''}>Upcoming</option>
+        <option ${m.result=='Win'?'selected':''}>Win</option>
+        <option ${m.result=='Loss'?'selected':''}>Loss</option>
+      </select>
+      <div class="players-select">
+        ${allPlayers.map((p,i)=>`<label><input type="checkbox" ${m.players.includes(i)?'checked':''}>${p.name||'Player '+(i+1)}</label>`).join('')}
+      </div>
+      <div class="history">Status saved automatically</div>`;
+
+    const [opp,tour,res]=d.querySelectorAll('input,select');
+    opp.oninput=()=>{m.opp=opp.value;save()};
+    tour.oninput=()=>{m.tour=tour.value;save()};
+    res.onchange=()=>{m.result=res.value;save()};
+    d.querySelectorAll('input[type=checkbox]').forEach((cb,i)=>cb.onchange=()=>{
+      m.players=Array.from(d.querySelectorAll('input[type=checkbox]')).map((c,ci)=>c.checked?ci:null).filter(v=>v!==null);save();
+    });
+    c.appendChild(d);
+  })
+}
+
+function save(){localStorage.setItem(LS,JSON.stringify(data))}
+
+loadPlayers();
+if(!data.matches.length)addMatch();else renderMatches();
+</script>
+</body>
+</html>
